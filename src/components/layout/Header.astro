@@ -112,28 +112,8 @@ const isActive = (href: string) => {
 
 <script is:inline>
   (() => {
-    const doc = document.documentElement;
     const themeButton = document.querySelector("[data-theme-toggle]");
-
-    const getStoredTheme = () => {
-      const saved = localStorage.getItem("clinic-theme");
-      if (saved === "light" || saved === "dark") return saved;
-
-      if (doc.classList.contains("dark")) return "dark";
-      return "light";
-    };
-
-    const applyTheme = (theme) => {
-      doc.dataset.theme = theme;
-      doc.classList.remove("light", "dark");
-      doc.classList.add(theme);
-      localStorage.setItem("clinic-theme", theme);
-    };
-
-    const getTheme = () => {
-      if (doc.classList.contains("dark")) return "dark";
-      return "light";
-    };
+    const getTheme = () => window.__getPreferredTheme?.() || "light";
 
     const syncThemeButton = () => {
       if (!themeButton) return;
@@ -143,19 +123,10 @@ const isActive = (href: string) => {
       );
     };
 
-    applyTheme(getStoredTheme());
     syncThemeButton();
-
+    document.addEventListener("clinic-theme-change", syncThemeButton);
     themeButton?.addEventListener("click", () => {
-      const nextTheme = getTheme() === "dark" ? "light" : "dark";
-
-      if (typeof window.__setPreferredTheme === "function") {
-        window.__setPreferredTheme(nextTheme);
-      } else {
-        applyTheme(nextTheme);
-      }
-
-      syncThemeButton();
+      window.__setPreferredTheme?.(getTheme() === "dark" ? "light" : "dark");
     });
   })();
 </script>
