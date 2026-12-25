@@ -58,48 +58,48 @@ const {
         const storageKey = "clinic-theme";
         const root = document.documentElement;
         const metaTheme = document.querySelector('meta[name="theme-color"]');
+        const preference = window.matchMedia("(prefers-color-scheme: dark)");
 
-        const getSystemTheme = () =>
-          window.matchMedia("(prefers-color-scheme: dark)").matches
-            ? "dark"
-            : "light";
+        const getSystemTheme = () => preference.matches ? "dark" : "light";
+
+        let explicitTheme = null;
+        try {
+          const saved = localStorage.getItem(storageKey);
+          if (saved === "light" || saved === "dark") explicitTheme = saved;
+        } catch {
+          // The theme still works in browsers that block storage.
+        }
 
         const applyTheme = (theme) => {
           root.classList.remove("light", "dark");
           root.classList.add(theme);
           root.dataset.theme = theme;
+          metaTheme?.setAttribute(
+            "content",
+            theme === "dark" ? "#09151c" : "#f6f9fa",
+          );
+          document.dispatchEvent(new Event("clinic-theme-change"));
+        };
 
-          if (metaTheme) {
-            metaTheme.setAttribute(
-              "content",
-              theme === "dark" ? "#09151c" : "#f6f9fa",
-            );
+        window.__setPreferredTheme = (theme) => {
+          if (theme !== "light" && theme !== "dark") return;
+          explicitTheme = theme;
+          // Update the current page even if the browser cannot persist it.
+          applyTheme(theme);
+          try {
+            localStorage.setItem(storageKey, theme);
+          } catch {
+            // Keep the explicit choice for this page.
           }
         };
 
-        try {
-          const storedTheme = localStorage.getItem(storageKey);
-          const initialTheme = storedTheme || getSystemTheme();
-          applyTheme(initialTheme);
+        window.__getPreferredTheme = () => root.dataset.theme;
 
-          window.__setPreferredTheme = (theme) => {
-            localStorage.setItem(storageKey, theme);
-            applyTheme(theme);
-          };
+        applyTheme(explicitTheme || getSystemTheme());
 
-          window.__getPreferredTheme = () => root.dataset.theme || initialTheme;
-
-          window
-            .matchMedia("(prefers-color-scheme: dark)")
-            .addEventListener("change", (event) => {
-              const stored = localStorage.getItem(storageKey);
-              if (!stored) {
-                applyTheme(event.matches ? "dark" : "light");
-              }
-            });
-        } catch {
-          applyTheme("light");
-        }
+        preference.addEventListener("change", () => {
+          if (!explicitTheme) applyTheme(getSystemTheme());
+        });
       })();
     </script>
   </head>
